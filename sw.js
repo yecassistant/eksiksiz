@@ -1,5 +1,5 @@
-const DEPO = 'rontgen-286443b690';
-const DOSYALAR = ['./', 'analiz.js', 'app.js', 'font/display-ext.woff2', 'font/display.woff2', 'font/text-ext.woff2', 'font/text.woff2', 'ikon-192.png', 'ikon-512.png', 'isci.js', 'kur.js', 'lib/docx.js', 'lib/pdfmake.js', 'lib/pdfyazi.js', 'manifest.webmanifest', 'oku.js', 'ornek.js', 'rapor.js', 'sor.js', 'stil.css'];
+const DEPO = 'rontgen-47b4d74e97';
+const DOSYALAR = ['./', 'analiz.js', 'anlati.js', 'app.js', 'font/display-ext.woff2', 'font/display.woff2', 'font/text-ext.woff2', 'font/text.woff2', 'ikon-192.png', 'ikon-512.png', 'isci.js', 'kur.js', 'lib/docx.js', 'lib/pdfmake.js', 'lib/pdfyazi.js', 'manifest.webmanifest', 'oku.js', 'ornek.js', 'profil.js', 'rapor.js', 'sor.js', 'stil.css'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(DEPO).then(d => d.addAll(DOSYALAR.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('rontgen-') && k !== DEPO).map(k => caches.delete(k)))).then(() => self.clients.claim())));

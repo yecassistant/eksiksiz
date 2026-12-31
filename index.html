@@ -44,7 +44,7 @@
     <div class="marka">Eksiksiz Röntgen</div>
     <div>
       <h1>Muavin defterin röntgenini çekin</h1>
-      <p>Excel dökümünü bırakın. Program bütün satırları okur, <span id="kn">47</span> kontrol yapar, bulduklarını yorumlar ve müşterinize verebileceğiniz raporu hazırlar.</p>
+      <p>Excel dökümünü bırakın. Program bütün satırları okur, <span id="kn">75</span> kontrol yapar, bulduklarını yorumlar ve müşterinize verebileceğiniz raporu hazırlar.</p>
       <div id="birak">
         <button class="dg sari" id="sec">Muavin dosyasını seç</button>
         <button class="dg bos" id="ornek">Örnek defterle dene</button>
@@ -124,6 +124,10 @@
 .ozet1{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .ozet1 h2{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.015em;margin-bottom:14px}
 .yorum p{margin-bottom:12px;max-width:66ch}
+.gozlem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 34px;margin-bottom:30px}.gozlem p{margin:0;padding-top:12px;border-top:2px solid #10173a;max-width:none}
+.rbk{margin:20px 0 6px;font-size:1.06em}.rbk span,.rno{font-size:12px;color:#5b6280;font-weight:400;white-space:nowrap}.rmini{font-size:14px}.ryap{border-left:3px solid #ffd21f;padding-left:12px;font-size:14.5px;margin:10px 0 18px}.rgr{display:flex;gap:6px;align-items:flex-end;height:142px}.rgr div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center;min-width:0}.rgr span{font-size:11px;font-weight:600;overflow:hidden}.rgr i{border-radius:4px 4px 0 0;display:block}
+.rzam{display:grid;grid-template-columns:auto 1fr;gap:10px 14px}.rzam dt{font-weight:700;text-align:right;white-space:nowrap}.rzam dd{margin:0;border-left:2px solid #1d49d6;padding-left:14px}
+.sek{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px;font-weight:600}.sek .gir{flex:1 1 260px;width:auto;max-width:400px}
 .sayilar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:26px 0}
 .sayilar div{background:var(--acik);border-radius:10px;padding:16px}
 .sayilar b{display:block;font:800 clamp(22px,2.3vw,28px)/1.15 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums;margin:4px 0}
@@ -195,6 +199,7 @@ tr.altk td:first-child{padding-left:28px}
 .ck input{width:20px;height:20px;accent-color:var(--mavi)}
 .indir{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px}
 .kagit{background:#fff;color:#10173a;border-radius:6px;box-shadow:0 0 0 1px #cfd5e8,0 14px 40px #10173a26;max-height:82vh;overflow:auto;font-size:15px;color-scheme:light;--ink:#10173a;--gri:#5b6280;--cizgi:#d5daea;--acik:#eef1fb;--bg:#fff}
+.kagit .sayilar{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}.kagit .sayilar div{padding:12px}.kagit .sayilar b{font-size:19px;color:#1d49d6}.kagit .sayilar span{font-size:12px}
 .kagit .icerik{padding:clamp(18px,4vw,44px)}
 .kagit .kap{background:#1d49d6;color:#fff;padding:clamp(28px,6vw,70px) clamp(20px,4vw,44px) 40px}
 .kagit .kap h2{font-size:clamp(30px,4vw,46px);margin-bottom:22px;max-width:12ch}
@@ -221,6 +226,8 @@ dialog .g{padding:18px 20px 24px}
 <div id="bildir" role="status" hidden></div>
 <script src="oku.js"></script>
 <script src="analiz.js"></script>
+<script src="profil.js"></script>
+<script src="anlati.js"></script>
 <script src="rapor.js"></script>
 <script src="app.js"></script>
 <script src="kur.js"></script>

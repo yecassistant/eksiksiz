@@ -3,13 +3,13 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, h => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[h]);
   const oku = (k, v) => { try { return JSON.parse(localStorage.getItem('er.' + k)) ?? v; } catch { return v; } };
   const yaz = (k, v) => { try { localStorage.setItem('er.' + k, JSON.stringify(v)); } catch { } };
-  const S = { sonuc: null, karar: {}, anahtar: '', ayar: oku('ayar', {}), suz: { sev: 0, grup: '', q: '' }, acik: new Set(), sohbet: [], tablo: 'gelir', rapor: { tur: 'tam', kanit: true, mali: true, mizan: true, kontrol: true, ...oku('rapor', {}) }, firma: '', ornek: false };
+  const S = { sonuc: null, karar: {}, anahtar: '', ayar: oku('ayar', {}), suz: { sev: 0, grup: '', q: '' }, acik: new Set(), sohbet: [], tablo: 'gelir', sektor: '', rapor: { tur: 'tam', kanit: true, mali: true, mizan: true, kontrol: true, ...oku('rapor', {}) }, firma: '', ornek: false };
   let isci, sira = 0;
   const bekle = new Map();
 
   async function isciKur() {
     if (isci) return;
-    const parca = await Promise.all(['oku', 'analiz', 'ornek', 'sor', 'isci'].map(async a => { const g = $('gomulu-' + a); return g ? g.textContent : (await fetch(a + '.js')).text(); }));
+    const parca = await Promise.all(['oku', 'analiz', 'profil', 'ornek', 'sor', 'isci'].map(async a => { const g = $('gomulu-' + a); return g ? g.textContent : (await fetch(a + '.js')).text(); }));
     isci = new Worker(URL.createObjectURL(new Blob([parca.join('\n')], { type: 'text/javascript' })));
     isci.onmessage = ({ data: d }) => {
       if (d.ilerleme) return ilerle(d.ilerleme);
@@ -38,8 +38,10 @@
     ilerle({ oran: 0, satir: 0 });
     const t = performance.now();
     try {
-      const s = f ? await iste('dosya', { dosya: f, ayar: S.ayar }) : await iste('ornek', { ayar: S.ayar });
+      let s = f ? await iste('dosya', { dosya: f, ayar: S.ayar }) : await iste('ornek', { ayar: S.ayar });
       S.ornek = !f;
+      S.sektor = f ? oku('sektor', {})[s.ozet.firma.ad] || '' : '';
+      if (f && S.sektor) s = await iste('ayarla', { ayar: { ...S.ayar, sektor: S.sektor } });
       S.sure = (performance.now() - t) / 1000;
       yerlestir(s, true);
       if (location.hash.length > 1 && location.hash !== '#ozet') history.replaceState(null, '', '#ozet');
@@ -48,7 +50,7 @@
     } catch (h) { girisAc(h.message); }
   }
   function yerlestir(s, yeni) {
-    S.sonuc = s;
+    S.sonuc = Anlati.cesitle(s);
     if (yeni) { S.anahtar = 'k.' + [s.ozet.firma.ad, s.ozet.son, s.ozet.satir, s.ozet.borc].join('|'); S.karar = oku(S.anahtar, {}); S.sohbet = []; S.acik = new Set(); S.suz = { sev: 0, grup: '', q: '' }; S.firma = s.ozet.firma.ad; S.tablo = 'gelir'; }
     $('giris').hidden = true; $('calisma').hidden = false;
     $('firma').textContent = s.ozet.firma.ad || 'Unvanı yazılı olmayan defter';
@@ -65,12 +67,13 @@
   const gizli = () => new Set(Object.entries(S.karar).filter(([, k]) => k.d === 'gizle').map(([i]) => i));
 
   function ozet() {
-    const s = S.sonuc, o = s.ozet, t = s.tablolar, b3 = s.bulgular.filter(b => b.sev === 3), ilk = (b3.length ? b3 : s.bulgular).slice(0, 6), m = Math.max(...t.aylik.map(a => a.satis), 1), y = t.yuz;
+    const s = S.sonuc, o = s.ozet, t = s.tablolar, an = Anlati.yaz(s, { gizli: gizli(), karar: S.karar, firma: S.firma }), pr = s.olgu && s.olgu.prof, oto = pr && pr.k && Analiz.SEKTOR[pr.k], b3 = s.bulgular.filter(b => b.sev === 3), ilk = (b3.length ? b3 : s.bulgular).slice(0, 6), m = Math.max(...t.aylik.map(a => a.satis), 1), y = t.yuz;
     const bas = b3.length ? `${b3.length} konu bekletilmemeli` : s.bulgular.length ? 'Acil bir konu yok' : 'Defter temiz görünüyor';
-    return `<div class="gor"><div class="ozet1"><div class="yorum"><h2>${bas}</h2>${o.paragraflar.map(p => `<p>${e(p)}</p>`).join('')}<p class="gr">Okuma ve inceleme ${S.sure.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saniye sürdü.</p></div>
-      ${ilk.length ? `<div class="once"><h3>Önce bunlara bakın</h3>${ilk.map(b => `<button data-bulgu="${b.id}"><span>${e(b.baslik)}</span></button>`).join('')}<a class="dg" href="#bulgular" style="text-decoration:none">Bütün bulgular</a></div>` : ''}</div>
-      <div class="sayilar"><div><span>Net satış</span><b>${tl(o.satis)}</b><span>${e(o.ilk)} – ${e(o.son)}</span></div>${y ? `<div><span>Vergi öncesi ${y.kar >= 0 ? 'kâr' : 'zarar'}</span><b>${tl(Math.abs(y.kar))}</b><span>${e(y.ad)}, maliyeti yazılan aylar</span></div>` : ''}<div><span>Kasa ve bankalar</span><b>${tl(t.bilanco.hazir)}</b><span>${e(o.son)} defter bakiyesi</span></div><div><span>Kısa vadeli borçlar</span><b>${tl(t.bilanco.kvyk)}</b><span>Gider tahakkukları dahil, ${e(o.son)}</span></div></div>
-      ${o.satis > 0 ? `<div class="ikili"><section><h3>Aylık net satış, milyon TL</h3><div class="grafik">${t.aylik.map(a => `<button class="${a.satis === m ? 'tepe' : ''}" data-ip="${e(a.ad + ': ' + tl(a.satis) + ' satış, ' + tl(a.alim) + ' stok alımı, ' + tl(a.personel) + ' personel')}" aria-label="${e(a.ad + ' ' + tl(a.satis))}"><b>${(a.satis / 1e8).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b><i style="height:${Math.max(0, a.satis / m * 84)}%"></i></button>`).join('')}</div><div class="aylar">${t.aylik.map(a => `<span>${a.kisa}</span>`).join('')}</div><p id="ipucu">Bir aya dokunun, ayrıntısı burada yazar.</p></section>
+    return `<div class="gor"><div class="ozet1"><div class="yorum"><h2>${an ? e(an.manset) : bas}</h2>${(an ? an.giris : o.paragraflar).map(p => `<p>${e(p)}</p>`).join('')}<p class="gr">Okuma ve inceleme ${S.sure.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saniye sürdü.</p><label class="sek" for="sektor">Firmanın işi <select class="gir" id="sektor"><option value="">${oto ? 'Otomatik: ' + oto[0] : 'Anlaşılamadı, siz seçin'}</option>${Object.entries(Analiz.SEKTOR).map(([k, v]) => `<option value="${k}"${S.sektor === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label></div>
+      ${ilk.length ? `<div class="once"><h3>Önce bunlara bakın</h3>${ilk.map(b => `<button data-bulgu="${b.id}"><span>${e(b.baslik)}</span></button>`).join('')}<a class="dg" href="#bulgular" style="text-decoration:none">${b3.length ? b3.length + ' öncelikli, toplam ' + s.bulgular.length + ' bulgu' : 'Bütün bulgular'}</a></div>` : ''}</div>
+      ${an && an.gozlem.length ? `<h3>Rakamların anlattığı</h3><div class="gozlem">${an.gozlem.slice(0, 6).map(p => `<p>${e(p)}</p>`).join('')}</div>` : ''}
+      <div class="sayilar"><div><span>Net satış</span><b>${tl(o.satis)}</b><span>${e(o.ilk)} – ${e(o.son)}</span></div>${y ? `<div><span>Vergi öncesi ${y.kar >= 0 ? 'kâr' : 'zarar'}</span><b>${tl(Math.abs(y.kar))}</b><span>${e(y.ad)}, maliyeti yazılan aylar</span></div>` : ''}<div><span>Kasa ve bankalar</span><b>${tl(s.olgu && s.olgu.nakit ? s.olgu.nakit.son : t.bilanco.hazir)}</b><span>${e(o.son)} defter bakiyesi</span></div><div><span>Kısa vadeli borçlar</span><b>${tl(t.bilanco.kvyk)}</b><span>Gider tahakkukları dahil, ${e(o.son)}</span></div></div>
+      ${o.satis > 0 ? `<div class="ikili"><section><h3>Aylık net satış, ${Rapor.birim(t.aylik.map(a => [a.kisa, a.satis])).ad.toLocaleLowerCase('tr').replace('tl', 'TL')}</h3><div class="grafik">${t.aylik.map(a => `<button class="${a.satis === m ? 'tepe' : ''}" data-ip="${e(a.ad + ': ' + tl(a.satis) + ' satış, ' + tl(a.alim) + ' stok alımı, ' + tl(a.personel) + ' personel')}" aria-label="${e(a.ad + ' ' + tl(a.satis))}"><b>${Rapor.birim(t.aylik.map(z => [z.kisa, z.satis])).yaz(a.satis)}</b><i style="height:${Math.max(0, a.satis / m * 84)}%"></i></button>`).join('')}</div><div class="aylar">${t.aylik.map(a => `<span>${a.kisa}</span>`).join('')}</div><p id="ipucu">Bir aya dokunun, ayrıntısı burada yazar.</p></section>
       ${y ? `<section><h3>100 TL satıştan ${(y.kar / y.net * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} TL kalıyor</h3><p class="gr" style="margin-bottom:10px">${e(y.ad)}, KDV hariç, vergi öncesi</p>${cubuk([...y.kalem.filter(x => x[1] > 0).map(x => [x[0], x[1] / y.net * 100]), [y.kar >= 0 ? 'Kalan' : 'Zarar', y.kar / y.net * 100, 1]])}</section>` : ''}</div>` : ''}</div>`;
   }
   const cubuk = l => { const m = Math.max(...l.map(x => Math.abs(x[1]))); return l.map(x => `<div class="bar${x[2] ? ' son' : ''}"><span>${e(x[0])}</span><i style="width:${Math.max(0.5, Math.abs(x[1]) / m * 100)}%"></i><b>${x[1].toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} TL</b></div>`).join(''); };
@@ -147,15 +150,24 @@
       else if (b.t === 'bant') ust = `<div class="kap" style="padding-block:28px"><b style="font-size:15px">${e(b.ust)}</b><h2 style="font-size:28px;max-width:none;margin:6px 0">${e(b.x)}</h2><span>${e(b.alt)}</span></div>`;
       else if (b.t === 'h1') ic += `<h3>${e(b.x)}</h3>`;
       else if (b.t === 'h2') ic += `<h4>${e(b.x)}</h4>`;
-      else if (b.t === 'p') ic += `<p>${e(b.x)}</p>`;
+      else if (b.t === 'p') ic += `<p${b.buyuk ? ' style="font-size:1.08em"' : ''}>${e(b.x)}</p>`;
       else if (b.t === 'kucuk') ic += `<p class="gr" style="font-size:13px">${e(b.x)}</p>`;
       else if (b.t === 'rakam') ic += `<div class="sayilar" style="margin:12px 0">${b.l.map(x => `<div><span>${e(x[0])}</span><b>${e(x[1])}</b><span>${e(x[2])}</span></div>`).join('')}</div>`;
-      else if (b.t === 'grafik') { const m = Math.max(...b.l.map(x => x[1]), 1); ic += `<h4>${e(b.bas)}</h4><div class="grafik" style="height:150px">${b.l.map(x => `<button tabindex="-1" class="${x[1] === m ? 'tepe' : ''}"><i style="height:${x[1] / m * 100}%;background:${x[1] === m ? '#ffd21f' : '#1d49d6'}"></i></button>`).join('')}</div><div class="aylar">${b.l.map(x => `<span>${e(x[0])}</span>`).join('')}</div>`; }
+      else if (b.t === 'grafik') { const m = Math.max(...b.l.map(x => x[1]), 1); const br = Rapor.birim(b.l), v1 = (x, i) => b.vur ? b.vur.includes(i) : x[1] === m; ic += `<h4>${e(b.bas)}</h4><div class="rgr">${b.l.map((x, i) => `<div><span>${br.yaz(x[1])}</span><i style="height:${Math.max(0, x[1]) / m * 120}px;background:${v1(x, i) ? '#ffd21f' : '#1d49d6'}"></i></div>`).join('')}</div><div class="aylar">${b.l.map(x => `<span>${e(x[0])}</span>`).join('')}</div><p class="gr" style="font-size:12px">${Rapor.grafikAlt(b)}</p>`; }
       else if (b.t === 'cubuk') ic += `<h4>${e(b.bas)}</h4><p class="gr" style="font-size:13px">${e(b.alt)}</p>` + cubuk(b.l);
       else if (b.t === 'tablo') ic += tablo(b).replace(/<button class="bg"[^>]*>([^<]*)<\/button>/g, '$1');
       else if (b.t === 'liste') ic += `<ol style="padding-left:22px">${b.l.map(x => `<li style="margin-bottom:5px">${e(x)}</li>`).join('')}</ol>`;
       else if (b.t === 'madde') ic += `<p style="margin-bottom:12px"><span class="sv" style="color:#c22a1f"></span><b>${e(b.x)}</b><br><span class="gr">${e(b.alt)}</span></p>`;
-      else if (b.t === 'bulgu') { const d = { duzelt: 'Düzeltilecek', aciklama: 'Açıklaması var' }[b.karar?.d]; ic += `<div class="fb"><p><b>${b.no}. ${e(b.b.baslik)}</b><br><span class="gr" style="font-size:13px">${Rapor.SEV[b.b.sev]}, ${e(b.b.grup)}${b.b.dayanak ? ', ' + e(b.b.dayanak) : ''}</span></p><p>${e(b.b.yorum)}</p><p><b>Ne yapılmalı:</b> ${e(b.b.oneri)}</p>${d || b.karar?.n ? `<p style="color:#1d49d6"><b>${d || 'Not'}:</b> ${e(b.karar.n || '')}</p>` : ''}</div>`; }
+      else if (b.t === 'h3') ic += `<p style="margin:16px 0 4px"><b>${e(b.x)}</b></p>`;
+      else if (b.t === 'mans') ic += `<h3>${e(b.x)}</h3>`;
+      else if (b.t === 'bk') ic += `<p class="rbk"><b>${e(b.x)}</b> <span>Bulgu ${b.no}</span></p>`;
+      else if (b.t === 'ri' || b.t === 'mini') ic += `<p class="${b.t === 'mini' ? 'rmini' : ''}"><b>${e(b.b)}.</b> <span class="rno">Bulgu ${b.no}</span> ${e(b.x)}</p>${b.son ? `<p class="gr" style="font-size:12px">${e(b.son)}</p>` : ''}`;
+      else if (b.t === 'dosya') ic += `<p><b style="color:#1d49d6">${e(b.ad)}.</b> ${e(b.x)}</p>`;
+      else if (b.t === 'yap') ic += `<p class="ryap">${e(b.x)}</p>${b.son ? `<p class="gr" style="font-size:12px">${e(b.son)}</p>` : ''}`;
+      else if (b.t === 'not') ic += `<p style="color:#1d49d6"><b>${e(b.d)}${b.x ? ':' : ''}</b> ${e(b.x)}</p>`;
+      else if (b.t === 'dayanak') ic += `<p class="gr" style="font-size:12px">${e(b.x)}</p>`;
+      else if (b.t === 'nokta') ic += `<ul style="padding-left:20px">${b.l.map(x => `<li style="margin-bottom:5px">${e(x)}</li>`).join('')}</ul>`;
+      else if (b.t === 'zaman') ic += `<dl class="rzam">${b.l.map(x => `<dt>${e(x[0])}</dt><dd>${e(x[1])}</dd>`).join('')}</dl>`;
       else if (b.t === 'imza') ic += `<p style="text-align:right;margin-top:26px">${e(b.tarih)}<br><b>${e(b.musavir || '')}</b><br>${e(b.unvan || '')}</p>`;
     }
     return ust + `<div class="icerik">${ic}</div>`;
@@ -205,8 +217,8 @@
   }
   async function ayarUygula(a) {
     S.ayar = a; yaz('ayar', a);
-    $('pencere').close();
-    try { yerlestir(await iste('ayarla', { ayar: a }), false); ciz(); bildir('Defter yeni ayarlarla incelendi'); } catch (h) { bildir(h.message); }
+    if ($('pencere').open) $('pencere').close();
+    try { yerlestir(await iste('ayarla', { ayar: { ...a, sektor: S.sektor } }), false); ciz(); bildir('Defter yeniden incelendi'); } catch (h) { bildir(h.message); }
   }
 
   const GOR = { ozet, bulgular, sor: sorGor, tablolar, rapor: raporGor };
@@ -261,5 +273,5 @@
     else if (t.dataset.not) { (S.karar[t.dataset.not] ||= {}).n = t.value; yaz(S.anahtar, S.karar); }
     else if (t.id?.startsWith('r-') && !t.dataset.ck) { const k = t.id.slice(2); if (k === 'firma') S.firma = t.value; else if (k === 'tarih') S.rTarih = t.value; else { S.rapor[k] = t.value; yaz('rapor', S.rapor); } $('kagit').innerHTML = onizle(); }
   });
-  document.addEventListener('change', h => { const t = h.target; if (t.id === 'grup') { S.suz.grup = t.value; ciz(); } else if (t.dataset.ck) { S.rapor[t.dataset.ck] = t.checked; yaz('rapor', S.rapor); $('kagit').innerHTML = onizle(); } });
+  document.addEventListener('change', h => { const t = h.target; if (t.id === 'grup') { S.suz.grup = t.value; ciz(); } else if (t.id === 'sektor') { S.sektor = t.value; if (!S.ornek) { const k = oku('sektor', {}); k[S.sonuc.ozet.firma.ad] = t.value; yaz('sektor', k); } ayarUygula(S.ayar); } else if (t.dataset.ck) { S.rapor[t.dataset.ck] = t.checked; yaz('rapor', S.rapor); $('kagit').innerHTML = onizle(); } });
 }
