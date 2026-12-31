@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eksiksiz Röntgen</title>
+<meta name="description" content="Muavin defter Excel dökümünü okuyan, hataları bulan ve rapor hazırlayan program.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d49d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d49d6'/%3E%3Cpath d='M8 8h16M8 16h16M8 24h10' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M4 16h24' stroke='%23ffd21f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<style>
+#giris{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--mavi);color:#fff}
+#giris .sol{padding:clamp(22px,4vw,60px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+#giris .marka{font:800 18px "Red Hat Display",sans-serif}
+#giris h1{font-size:clamp(34px,4.6vw,60px);letter-spacing:-.02em;margin-bottom:18px}
+#giris .sol>div>p{max-width:46ch;font-size:17px;color:#e3e9ff}
+#birak{margin-top:28px;border:2px dashed #ffffff80;border-radius:14px;padding:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#birak.ust{background:#ffffff1f;border-color:var(--sari)}
+#birak small{flex-basis:100%;font-size:14px;color:#dbe3ff}
+#okuma{margin-top:28px}
+#okuma b{display:block;font:800 clamp(30px,4vw,46px)/1.1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+#okuma .ray{height:10px;border-radius:5px;background:#ffffff33;margin:14px 0 10px;overflow:hidden}
+#okuma .ray i{display:block;height:100%;width:0;background:var(--sari);border-radius:5px;transition:width .15s}
+#hata{margin-top:18px;background:#fff;color:#8d1a12;border-radius:10px;padding:14px 16px;font-weight:500}
+#giris .alt{font-size:14px;color:#dbe3ff;max-width:60ch}
+#giris .sag{background:var(--sari);position:relative;overflow:hidden;min-height:340px}
+.yaprak{position:absolute;inset:8% 6% -10px 9%;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:#10173a;border-radius:10px 10px 0 0;box-shadow:-14px 16px 0 #e0ae00;padding:26px 28px;font-variant-numeric:tabular-nums;font-size:14px}
+.yaprak h2{font-size:17px;margin-bottom:12px}
+.yaprak div{flex:1;align-items:center;display:grid;grid-template-columns:62px minmax(0,1fr) 96px 90px;gap:12px;padding:8px 6px;border-bottom:1px solid #dfe3f0;border-radius:4px;white-space:nowrap}
+.yaprak div>*{overflow:hidden;text-overflow:ellipsis}
+.yaprak div>:nth-child(n+3){text-align:right}
+.yaprak .u{background:#ffe9e6;color:#a5221a;font-weight:600}
+.tarama{position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(#1d49d600,#1d49d62e);border-bottom:3px solid #1d49d6;animation:tara 6s ease-in-out infinite alternate}
+@keyframes tara{from{transform:translateY(-60px)}to{transform:translateY(calc(88vh - 60px))}}
+@media (max-width:860px){#giris{grid-template-columns:minmax(0,1fr)}#giris .sag{min-height:300px}.yaprak{inset:26px 16px -20px 22px;padding:18px}.yaprak div{grid-template-columns:44px minmax(0,1fr) 84px 84px;gap:8px;font-size:13px;flex:none}@keyframes tara{from{transform:translateY(-60px)}to{transform:translateY(240px)}}}
+</style>
+<main id="giris">
+  <section class="sol">
+    <div class="marka">Eksiksiz Röntgen</div>
+    <div>
+      <h1>Muavin defterin röntgenini çekin</h1>
+      <p>Excel dökümünü bırakın. Program bütün satırları okur, <span id="kn">47</span> kontrol yapar, bulduklarını yorumlar ve müşterinize verebileceğiniz raporu hazırlar.</p>
+      <div id="birak">
+        <button class="dg sari" id="sec">Muavin dosyasını seç</button>
+        <button class="dg bos" id="ornek">Örnek defterle dene</button>
+        <input type="file" id="dosya" accept=".xlsx,.xlsm,.csv,.txt,.xls,.htm,.html" hidden>
+        <small>.xlsx ya da .csv, 500 bin satır ve üzeri olabilir. Dosyayı buraya sürükleyebilirsiniz.</small>
+        <button class="lnk" id="nedirAc">Bu rapor ne işe yarar?</button>
+        <button class="lnk" id="kur" hidden>Bilgisayara kur</button>
+      </div>
+      <div id="okuma" hidden aria-live="polite"><b id="okunan">0 satır</b><div class="ray"><i id="ray"></i></div><p id="asama">Dosya açılıyor</p></div>
+      <div id="hata" role="alert" hidden></div>
+    </div>
+    <p class="alt">Dosya bu cihazdan çıkmaz, inceleme tarayıcınızın içinde yapılır. Sonuçlar meslek mensubunun kontrolü içindir, lütfen belgeleriyle doğrulayın.</p>
+  </section>
+  <section class="sag" aria-hidden="true"><div class="yaprak" id="yaprak"></div></section>
+</main>
+
+<style>
+#nedir{padding-block:clamp(40px,6vw,84px)}
+#nedir h2{font-size:clamp(30px,4vw,48px);letter-spacing:-.015em;max-width:18ch}
+#nedir .giri{font-size:18px;max-width:62ch;margin:16px 0 40px}
+#nedir h3{font-size:22px;margin-bottom:14px}
+.orn{border-top:2px solid var(--ink)}
+.orn div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr);gap:8px 32px;padding:18px 0;border-bottom:1px solid var(--cizgi)}
+.orn b{font:700 18px/1.3 "Red Hat Display",sans-serif}
+.orn .bs{padding:10px 0;color:var(--gri);font-size:15px;font-weight:600}
+.orn span i{display:none;font-style:normal;color:var(--gri);font-size:14px}
+.kim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:48px;border-radius:14px;overflow:hidden}
+.kim section{padding:clamp(22px,3vw,38px);background:var(--mavi);color:#fff}
+.kim section+section{background:var(--sari);color:var(--koyu)}
+.kim p+p{margin-top:10px}
+#nedir .sn{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;margin-top:36px}
+#nedir .sn p{flex:1 1 320px;max-width:70ch;color:var(--gri)}
+.lnk{background:none;border:0;padding:0;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+@media (max-width:760px){.orn .bs{display:none}.orn div{grid-template-columns:minmax(0,1fr)}.orn span i{display:block}.kim{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="nedir"><div class="ic">
+  <h2>Bu rapor ne işe yarar?</h2>
+  <p class="giri">Şirketin muhasebe kayıtlarının check-up’ıdır. Muavin defter, yıl boyunca olan her satışın, faturanın, maaşın ve banka işleminin satır satır listesidir. Program bu satırların hepsini tarar ve kontrol edilmesi gereken yerleri sade dille anlatır.</p>
+  <h3>Neler gösterir, ne anlama gelir</h3>
+  <div class="orn">
+    <div class="bs"><span>Raporda yazan</span><span>Ne demek</span><span>Ne yapılır</span></div>
+    <div><b>Ortaklar şirkete 2.525.000 TL borçlu</b><span><i>Ne demek</i>Ortaklar şirketten para çekmiş, geri koymamış. Vergi açısından bu bir borçtur.</span><span><i>Ne yapılır</i>Para geri yatırılır ya da faizi hesaplanıp faturası kesilir.</span></div>
+    <div><b>1.036.919 TL vergi ve SGK borcu ödenmemiş görünüyor</b><span><i>Ne demek</i>Borç ödenmemiş olabilir ya da ödenmiş ama kaydı unutulmuştur.</span><span><i>Ne yapılır</i>Dekont varsa kayda alınır, yoksa ödeme planı yapılır.</span></div>
+    <div><b>1 belge iki ayrı fişe girilmiş</b><span><i>Ne demek</i>Aynı fatura iki kez yazılmış. Gider ve KDV olduğundan yüksek görünür.</span><span><i>Ne yapılır</i>Fazla kayıt silinir, gerekirse beyanname düzeltilir.</span></div>
+  </div>
+  <p class="gr" style="margin-top:10px;font-size:14px">Tutarlar programdaki kurgu örnek defterden alınmıştır.</p>
+  <div class="kim">
+    <section><h3>Mali müşavir için</h3><p>Tam inceleme raporu. Bulgular, yapılacak işle birlikte ve varsa ilgili Excel satırları ve mevzuat dayanağıyla yazılır.</p><p>Hatalar beyanname ve yıl sonu kapanışından önce görülür, müşteriden istenecek belgelerin mesajı hazır çıkar.</p></section>
+    <section><h3>Şirket sahibi için</h3><p>Kısa özet. Muhasebe bilmeden okunur: bekletilmemesi gereken konular, paranın nereye gittiği ve hazırlanacak belgeler.</p><p>100 TL’lik satıştan geriye kaç TL kaldığını da gösterir.</p></section>
+  </div>
+  <div class="sn"><p>Rapor kesin hüküm vermez, bakılması gereken yeri gösterir. Yalnızca defterdeki kayıtları görür; fatura, dekont ve beyannameleri görmez. Son kararı mali müşavir verir.</p><button class="dg" id="nedirOrnek">Örnek defterle dene</button></div>
+</div></section>
+
+<style>
+#ustbar{background:var(--mavi);color:#fff}
+#ustbar .ic{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:14px}
+#ustbar .ad{flex:1 1 260px}
+#ustbar .ad b{display:block;font:800 19px/1.2 "Red Hat Display",sans-serif}
+#ustbar .ad span{font-size:14px;color:#dbe3ff}
+#ustbar .dg{min-height:44px;padding-inline:14px;font-size:15px}
+#sekmeler{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--cizgi)}
+#sekmeler .ic{display:flex;gap:4px;overflow-x:auto}
+#sekmeler a{flex:none;padding:14px 14px 11px;border-bottom:4px solid transparent;color:var(--gri);text-decoration:none;font-weight:600}
+#sekmeler a[aria-current]{color:var(--ink);border-color:var(--sari)}
+#sekmeler a i{font-style:normal;background:var(--kirmizi);color:var(--bg);border-radius:10px;padding:1px 8px;font-size:13px;margin-left:6px}
+.gor{padding-block:clamp(22px,3vw,40px) 72px}
+.gor>h2{font-size:clamp(26px,3vw,36px);margin-bottom:8px}
+.gor h3{font-size:20px;margin:34px 0 10px}
+</style>
+<div id="calisma" hidden>
+  <header id="ustbar"><div class="ic"><div class="ad"><b id="firma"></b><span id="kunye"></span></div><button class="dg bos" id="ayarAc">Ayarlar</button><button class="dg sari" id="yeni">Başka defter</button></div></header>
+  <nav id="sekmeler" aria-label="Bölümler"><div class="ic"><a href="#ozet">Özet</a><a href="#bulgular">Bulgular<i id="n3"></i></a><a href="#sor">Deftere sor</a><a href="#tablolar">Tablolar</a><a href="#rapor">Rapor</a></div></nav>
+  <main class="ic" id="ekran"></main>
+</div>
+
+<style>
+.ozet1{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ozet1 h2{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.015em;margin-bottom:14px}
+.yorum p{margin-bottom:12px;max-width:66ch}
+.sayilar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:26px 0}
+.sayilar div{background:var(--acik);border-radius:10px;padding:16px}
+.sayilar b{display:block;font:800 clamp(22px,2.3vw,28px)/1.15 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums;margin:4px 0}
+.sayilar span{font-size:14px;color:var(--gri)}
+.once{background:var(--sari);color:var(--koyu);border-radius:14px;padding:22px}
+.once h3{margin:0 0 6px;font-size:21px}
+.once button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;text-align:left;background:none;border:0;border-top:1.5px solid #10173a40;padding:12px 0;font-weight:600;line-height:1.35}
+.once button:hover span{text-decoration:underline;text-underline-offset:3px}
+.once em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.once .dg{margin-top:10px;width:auto;display:inline-flex;border:0;padding:0 18px}
+.grafik{display:flex;align-items:flex-end;gap:clamp(3px,1vw,12px);height:230px;border-bottom:1.5px solid var(--cizgi);margin-top:14px}
+.grafik button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;background:none;border:0;padding:0;font-size:13px;font-variant-numeric:tabular-nums;border-radius:6px 6px 0 0}
+.grafik button i{width:min(100%,58px);background:var(--cubuk);border-radius:5px 5px 0 0;min-height:2px}
+.grafik button.tepe i{background:light-dark(#e0a800,#c8951a)}
+.grafik button:hover i{filter:brightness(1.18)}
+.aylar{display:flex;gap:clamp(3px,1vw,12px);font-size:13px;color:var(--gri)}.aylar span{flex:1;text-align:center;padding-top:6px}
+#ipucu{min-height:24px;font-size:15px;color:var(--gri);margin-top:8px}
+.ikili{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 72px;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.bar i{height:16px;border-radius:0 4px 4px 0;background:var(--cubuk)}
+.bar.son{font-weight:700}.bar.son i{background:light-dark(#e0a800,#c8951a)}
+.bar b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:860px){.ozet1,.ikili{grid-template-columns:minmax(0,1fr)}.grafik{height:190px}.grafik button b{display:none}}
+.suz{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.suz button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--cizgi);background:none;font-weight:600}
+.suz button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gir{min-height:46px;border:1.5px solid var(--cizgi);border-radius:8px;background:var(--kart);padding:0 14px;font-size:16px;width:100%}
+textarea.gir{padding:12px 14px;line-height:1.5}
+.suz .gir{flex:1 1 220px;width:auto}
+.blg{border-top:1.5px solid var(--cizgi)}
+.blg:last-child{border-bottom:1.5px solid var(--cizgi)}
+.blg>button{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:4px 18px;width:100%;background:none;border:0;padding:17px 0;text-align:left;align-items:baseline}
+.blg>button b{font:700 18px/1.3 "Red Hat Display",sans-serif}
+.blg>button:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.blg>button em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.blg small{grid-column:2;color:var(--gri);font-size:14px}
+.sv{font-weight:700;font-size:15px;white-space:nowrap}.sv::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:currentColor}
+.s3{color:var(--kirmizi)}.s2{color:var(--turuncu)}.s2::before{border-radius:50%}.s1{color:var(--gri)}.s1::before{height:4px;vertical-align:middle}
+.ic2{padding:2px 0 28px 122px}
+.ic2>p{max-width:72ch;margin-bottom:12px}
+.yap{background:var(--acik);border-radius:10px;padding:14px 16px;margin:14px 0;max-width:76ch}
+.karar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.karar button{min-height:44px;border-radius:8px;padding:0 14px;border:1.5px solid var(--cizgi);background:none;font-weight:600;font-size:15px}
+.karar button[aria-pressed=true]{background:var(--mavi);border-color:var(--mavi);color:#fff}
+.ic2 h4{margin:22px 0 6px;font-size:16px}
+@media (max-width:760px){.blg>button{grid-template-columns:minmax(0,1fr) auto}.blg>button b{grid-column:1/-1;grid-row:2}.blg small{grid-column:1/-1}.ic2{padding-left:0}}
+#soruF{display:flex;gap:10px;margin:18px 0 12px}
+#soruF .gir{min-height:54px;font-size:18px}
+#soruF .dg{min-height:54px}
+.onr{display:flex;flex-wrap:wrap;gap:8px}
+.onr button{min-height:44px;border:0;background:var(--acik);border-radius:22px;padding:0 16px;font-size:15px}
+.onr button:hover{background:var(--sari);color:var(--koyu)}
+.cvp{border-top:1.5px solid var(--cizgi);padding:22px 0 10px;margin-top:22px}
+.cvp>span{color:var(--gri);font-size:15px}
+.cvp h3{margin:4px 0 8px;font-size:clamp(21px,2.4vw,28px)}
+.cvp p{max-width:72ch;margin-bottom:12px}
+.tsec{display:flex;gap:8px;overflow-x:auto;margin:16px 0;padding-bottom:4px}
+.tsec button{flex:none;min-height:44px;border-radius:8px;border:1.5px solid var(--cizgi);background:none;padding:0 16px;font-weight:600}
+.tsec button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+tr.k td{font-weight:700;background:var(--acik)}
+tr.altk td:first-child{padding-left:28px}
+.rap{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start;margin-top:18px}
+.rap label{display:block;font-weight:600;font-size:15px;margin:14px 0 5px}
+.tur{display:grid;gap:10px}
+.tur button{text-align:left;border:2px solid var(--cizgi);border-radius:12px;background:none;padding:14px 16px}
+.tur button[aria-pressed=true]{border-color:var(--mavi);background:var(--acik)}
+.tur b{display:block;font:700 17px "Red Hat Display",sans-serif}
+.ck{display:flex!important;gap:10px;align-items:center;font-weight:500!important;min-height:44px;margin:0!important}
+.ck input{width:20px;height:20px;accent-color:var(--mavi)}
+.indir{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px}
+.kagit{background:#fff;color:#10173a;border-radius:6px;box-shadow:0 0 0 1px #cfd5e8,0 14px 40px #10173a26;max-height:82vh;overflow:auto;font-size:15px;color-scheme:light;--ink:#10173a;--gri:#5b6280;--cizgi:#d5daea;--acik:#eef1fb;--bg:#fff}
+.kagit .icerik{padding:clamp(18px,4vw,44px)}
+.kagit .kap{background:#1d49d6;color:#fff;padding:clamp(28px,6vw,70px) clamp(20px,4vw,44px) 40px}
+.kagit .kap h2{font-size:clamp(30px,4vw,46px);margin-bottom:22px;max-width:12ch}
+.kagit .kap b{color:#ffd21f;font-size:19px;display:block}
+.kagit .kap2{background:#ffd21f;padding:22px clamp(20px,4vw,44px)}
+.kagit h3{margin:28px 0 8px;font-size:24px}.kagit h4{margin:20px 0 6px;font:700 17px "Red Hat Display",sans-serif}
+.kagit p{margin-bottom:9px}
+.kagit .fb{border-top:2px solid #10173a;margin-top:20px;padding-top:10px}
+.kagit .sayilar b{color:#1d49d6}
+.kagit table{font-size:12.5px}
+.kagit .bar i{background:#1d49d6}.kagit .bar.son i{background:#e0a800}
+@media (max-width:900px){.rap{grid-template-columns:minmax(0,1fr)}}
+dialog{border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);width:min(1080px,94vw);max-height:88vh}
+dialog::backdrop{background:#0b1028b0}
+dialog header{position:sticky;top:0;background:var(--mavi);color:#fff;display:flex;gap:14px;align-items:center;padding:14px 20px}
+dialog header b{flex:1;font:700 18px/1.25 "Red Hat Display",sans-serif}
+dialog header button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:#ffffff26;color:#fff;font-weight:600;padding:0 14px}
+dialog .g{padding:18px 20px 24px}
+.ayarl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px}
+.ayarl label{font-weight:600;display:block;margin-top:14px}.ayarl small{color:var(--gri);display:block;margin:4px 0 6px}
+#bildir{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:13px 20px;font-weight:600;max-width:92vw;z-index:20}
+</style>
+<dialog id="pencere"><header><b id="pBas"></b><button id="pKapat">Kapat</button></header><div class="g" id="pIc"></div></dialog>
+<div id="bildir" role="status" hidden></div>
+<script src="oku.js"></script>
+<script src="analiz.js"></script>
+<script src="rapor.js"></script>
+<script src="app.js"></script>
+<script src="kur.js"></script>
+</body>
+</html>
